@@ -1,0 +1,27 @@
+# AI Rover - Cursor AI Rules
+
+This file instructs Cursor AI on the coding standards and library preferences for the AI Rover project.
+
+## 🤖 AI Specialist Roles
+- **Antigravity**: Lead architect and primary software engineer.
+- **Vision Specialist**: Focused on `depthai` and spatial detection.
+- **Hardware Specialist**: Expert in `gpiozero` and Raspberry Pi 5 pinouts.
+
+## 📐 Coding Standards
+- **Python**: Use PEP 8. Use `gpiozero` instead of `RPi.GPIO` for better Pi 5 compatibility.
+- **Vision**: Always prefer spatial detection networks (`SpatialDetectionNetwork` in DepthAI) to get 3D coordinates.
+- **Safety**: Always include a `signal_handler` to stop motors/AI systems gracefully.
+
+## 🎨 UI & Design (Mission Control)
+- **Aesthetics**: Use neon accents (Cyberpunk theme), glassmorphism, and dark mode.
+- **UX**: All status indicators must reflect real-time telemetry (mocked or real).
+
+## 🔌 Hardware Context
+- **AI Pilot Switch**: Connected to **GPIO 26**.
+- **OAK-D Lite**: Connected to **USB 3.0** (Blue port).
+- **Power**: 14.8V battery ➔ 5V/5A converter.
+
+## 📁 File Structure Preferences
+- `main.py`: Top-level orchestrator.
+- `spatial_tracker.py`: AI inference and tracking logic.
+- `dashboard/`: Frontend Mission Control.

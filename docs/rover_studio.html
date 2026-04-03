@@ -1,0 +1,2690 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#1c1c1f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Aligned Rover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Aligned Rover</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="rover-icon-180.png" />
+  <meta name="application-name" content="Aligned Rover" />
+
+  <!-- Aligned typography: Cormorant Garamond (display) + Outfit (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700&family=Outfit:wght@400;500;600&display=swap" />
+
+  <style>
+    :root {
+      --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+      --font-ui: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --bg: #1a1b1e;
+      /* Warm glass panels + gold/bronze accents (slightly lifted whites for readability) */
+      --panel: rgba(255, 252, 248, 0.09);
+      --panel-border: rgba(255, 236, 214, 0.22);
+      --text: rgba(255, 255, 255, 0.96);
+      --muted: rgba(255, 242, 228, 0.72);
+      --gold: #dcc896;
+      --gold-bright: #f5ead0;
+      --bronze: #b8925c;
+      --bronze-deep: #6e4c30;
+      --accent: #cfa75a;
+      --accent-soft: rgba(207, 167, 90, 0.14);
+      --accent-border: rgba(207, 167, 90, 0.48);
+      --accent-glow: rgba(207, 167, 90, 0.22);
+      --danger: #ff5c5c;
+      --ok: #3dd688;
+      /* Motion + shape — smooth app-like feel (palette unchanged) */
+      --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+      --dur-fast: 0.18s;
+      --dur-med: 0.28s;
+      --radius-sheet: 22px;
+      --radius-control: 14px;
+      --radius-pad: 20px;
+    }
+
+    * { box-sizing: border-box; }
+
+    @media (prefers-reduced-motion: reduce) {
+      button,
+      .segmented label,
+      input[type="text"],
+      input[type="number"],
+      .chip,
+      .panel,
+      details.advanced-block > summary {
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background:
+        radial-gradient(ellipse 80% 55% at 50% -15%, rgba(255, 255, 255, 0.06), transparent 52%),
+        radial-gradient(ellipse 95% 70% at 100% -5%, rgba(207, 167, 90, 0.12), transparent 55%),
+        radial-gradient(ellipse 75% 55% at -5% 105%, rgba(110, 76, 48, 0.09), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .app {
+      min-height: 100%;
+      min-height: 100dvh;
+      padding: max(18px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) max(18px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .main-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      row-gap: 10px;
+    }
+
+    .header-accent-line {
+      flex: 0 0 100%;
+      order: 10;
+      width: 100%;
+      height: 2px;
+      margin: 2px 0 0 0;
+      border-radius: 2px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(207, 167, 90, 0.25) 18%,
+        rgba(245, 234, 208, 0.55) 50%,
+        rgba(207, 167, 90, 0.25) 82%,
+        transparent 100%
+      );
+      box-shadow: 0 0 24px rgba(207, 167, 90, 0.15);
+    }
+
+    .title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .title strong {
+      font-family: var(--font-display);
+      font-size: clamp(1.15rem, 2.8vw, 1.45rem);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+      color: var(--gold-bright);
+    }
+
+    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+      .title strong {
+        background: linear-gradient(118deg, var(--gold-bright) 0%, var(--gold) 40%, var(--bronze) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+    }
+
+    .title span {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .chip {
+      padding: 10px 14px;
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      background: rgba(255, 252, 246, 0.1);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow:
+        0 4px 24px rgba(0, 0, 0, 0.12),
+        0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+      transition: box-shadow var(--dur-med) var(--ease-smooth), border-color var(--dur-fast) var(--ease-soft);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.25);
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.06);
+    }
+
+    .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px rgba(51, 209, 122, 0.18); }
+    .dot.bad { background: var(--danger); box-shadow: 0 0 0 3px rgba(255, 77, 77, 0.18); }
+    .dot.warn { background: #ffcc00; box-shadow: 0 0 0 3px rgba(255, 204, 0, 0.18); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    /* Phone: 1 col · iPad / iPad Pro portrait: 2 cols · wide / landscape: 3 cols */
+    @media (min-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (min-width: 1100px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-sheet);
+      padding: 18px 18px 20px;
+      backdrop-filter: blur(22px) saturate(1.15);
+      -webkit-backdrop-filter: blur(22px) saturate(1.15);
+      box-shadow:
+        0 16px 48px rgba(0, 0, 0, 0.18),
+        0 4px 16px rgba(0, 0, 0, 0.08),
+        0 0 0 1px rgba(255, 255, 255, 0.055) inset,
+        0 1px 0 rgba(255, 248, 240, 0.1) inset;
+      overflow: hidden;
+      transition: box-shadow var(--dur-med) var(--ease-smooth), border-color var(--dur-fast) var(--ease-soft);
+    }
+
+    .panel h2 {
+      font-family: var(--font-ui);
+      margin: 0 0 14px 0;
+      font-size: 0.9375rem;
+      letter-spacing: -0.015em;
+      font-weight: 600;
+      color: var(--gold-bright);
+    }
+
+    .kv {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 10px;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .kv .k {
+      color: var(--muted);
+    }
+
+    .kv .v {
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    button, input[type="range"] {
+      touch-action: manipulation;
+    }
+
+    button {
+      font-family: var(--font-ui);
+      border: 1px solid var(--panel-border);
+      color: rgba(255, 255, 255, 0.93);
+      background: rgba(255, 255, 255, 0.065);
+      padding: 11px 16px;
+      border-radius: var(--radius-control);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition:
+        transform var(--dur-fast) var(--ease-smooth),
+        border-color var(--dur-fast) var(--ease-soft),
+        background var(--dur-fast) var(--ease-soft),
+        box-shadow var(--dur-med) var(--ease-smooth);
+    }
+
+    button:hover {
+      border-color: rgba(212, 184, 130, 0.35);
+      background: rgba(207, 167, 90, 0.1);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button.primary {
+      border-color: var(--accent-border);
+      background: linear-gradient(165deg, rgba(236, 205, 150, 0.24), rgba(110, 76, 48, 0.22));
+      color: var(--gold-bright);
+      box-shadow: 0 4px 28px var(--accent-glow);
+    }
+
+    button.primary:hover {
+      border-color: rgba(245, 234, 208, 0.55);
+      background: linear-gradient(165deg, rgba(245, 224, 180, 0.3), rgba(110, 76, 48, 0.24));
+      box-shadow: 0 6px 32px rgba(207, 167, 90, 0.28);
+    }
+
+    button.danger {
+      border-color: rgba(255, 92, 92, 0.45);
+      background: rgba(255, 77, 77, 0.12);
+      color: #ffd4d4;
+    }
+
+    button.danger:hover {
+      background: rgba(255, 77, 77, 0.18);
+      box-shadow: 0 4px 20px rgba(255, 77, 77, 0.12);
+    }
+
+    .padWrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Rover XY pad + Pocket pan/tilt side by side */
+    .jog-dual-pad {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+      margin-top: 6px;
+      min-width: 0;
+    }
+
+    .jog-rover-pane,
+    .jog-gimbal-stack {
+      min-width: 0;
+    }
+
+    @media (max-width: 900px) {
+      .jog-dual-pad {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    #joystickPad {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-pad);
+      background:
+        radial-gradient(ellipse 88% 88% at 50% 42%, rgba(207, 167, 90, 0.08), transparent 58%),
+        rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(212, 184, 130, 0.22);
+      box-shadow:
+        0 0 48px rgba(207, 167, 90, 0.05) inset,
+        0 8px 32px rgba(0, 0, 0, 0.15);
+      overflow: hidden;
+      touch-action: none; /* critical for lag-free pointer events */
+      user-select: none;
+      -webkit-user-select: none;
+      transition: box-shadow var(--dur-med) var(--ease-smooth), border-color var(--dur-fast) var(--ease-soft);
+    }
+
+    #gimbalPad {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-pad);
+      background:
+        radial-gradient(ellipse 88% 88% at 50% 42%, rgba(207, 167, 90, 0.07), transparent 58%),
+        rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(212, 184, 130, 0.2);
+      box-shadow:
+        0 0 40px rgba(207, 167, 90, 0.04) inset,
+        0 8px 28px rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: box-shadow var(--dur-med) var(--ease-smooth), border-color var(--dur-fast) var(--ease-soft);
+    }
+
+    .crosshair {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 42%;
+      height: 42%;
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+      border: 1px dashed rgba(212, 184, 130, 0.32);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .gridLines {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background:
+        linear-gradient(to right, rgba(212, 184, 130, 0.11) 1px, transparent 1px) 0 0/20px 20px,
+        linear-gradient(to bottom, rgba(212, 184, 130, 0.11) 1px, transparent 1px) 0 0/20px 20px;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .path-preview-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+      border-radius: var(--radius-pad);
+    }
+
+    #roverIcon {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+      pointer-events: none; /* we listen on pad, not the icon */
+      z-index: 3;
+      filter: drop-shadow(0 12px 28px rgba(0,0,0,0.5));
+    }
+
+    #roverIcon svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #gimbalIcon {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 28px;
+      height: 28px;
+      transform: translate(-50%, -50%);
+      border-radius: 12px;
+      background: radial-gradient(circle at 30% 30%, rgba(236, 205, 145, 0.22), rgba(255,255,255,0.05));
+      border: 1px solid rgba(212, 184, 130, 0.38);
+      box-shadow: 0 14px 40px rgba(0,0,0,0.35), 0 0 16px rgba(207, 167, 90, 0.12);
+      pointer-events: none;
+    }
+
+    .subtle {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    .subtle strong {
+      font-family: var(--font-display);
+      color: var(--gold);
+      font-weight: 600;
+      font-size: 1.04em;
+    }
+
+    .sliderRow {
+      margin-top: 6px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      font-family: var(--font-ui);
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-control);
+      background: rgba(255, 255, 255, 0.07);
+      color: rgba(255, 252, 245, 0.95);
+      font-size: 13px;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      transition: border-color var(--dur-fast) var(--ease-soft), box-shadow var(--dur-med) var(--ease-smooth);
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border-color: rgba(207, 167, 90, 0.55);
+      box-shadow: 0 0 0 4px rgba(207, 167, 90, 0.14);
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .valuePill {
+      font-family: var(--font-ui);
+      padding: 9px 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid rgba(255, 232, 210, 0.28);
+      background: linear-gradient(180deg, rgba(255, 252, 246, 0.11), rgba(48, 44, 40, 0.26));
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: rgba(255, 250, 238, 0.98);
+      font-variant-numeric: tabular-nums;
+      min-width: 88px;
+      text-align: center;
+      box-shadow: 0 1px 0 rgba(255, 248, 240, 0.11) inset;
+    }
+
+    .helpBtns {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .path-panel {
+      margin: 0;
+      border-left: 3px solid rgba(207, 167, 90, 0.5);
+      background:
+        linear-gradient(180deg, rgba(207, 167, 90, 0.07) 0%, transparent 42%),
+        var(--panel);
+    }
+
+    .motor-mode-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 12px 0 14px;
+    }
+
+    /* Path modes: always one horizontal strip (scroll / trackpad / touch) — obvious on desktop too */
+    .path-panel .path-mode-row {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      gap: 10px;
+      margin: 12px -18px 14px;
+      padding: 8px 18px 12px;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      scroll-behavior: smooth;
+      border-radius: 0 0 var(--radius-control) var(--radius-control);
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 236, 214, 0.1);
+      border-top: none;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(207, 167, 90, 0.5) rgba(0, 0, 0, 0.25);
+    }
+
+    .path-panel .path-mode-row::-webkit-scrollbar {
+      height: 8px;
+    }
+
+    .path-panel .path-mode-row::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 999px;
+    }
+
+    .path-panel .path-mode-row::-webkit-scrollbar-thumb {
+      background: rgba(207, 167, 90, 0.45);
+      border-radius: 999px;
+    }
+
+    .path-panel .path-mode-row .path-mode-btn {
+      flex: 0 0 auto;
+      scroll-snap-align: start;
+      white-space: nowrap;
+    }
+
+    button.path-mode-btn {
+      border-radius: var(--radius-control);
+      min-height: 42px;
+    }
+
+    .path-mode-btn.active {
+      border-color: var(--accent-border);
+      background: linear-gradient(165deg, rgba(236, 205, 150, 0.22), rgba(80, 56, 36, 0.24));
+      color: var(--gold-bright);
+      box-shadow: 0 4px 24px var(--accent-glow);
+    }
+
+    .path-list {
+      margin-top: 12px;
+      padding: 14px 16px;
+      background: rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 184, 130, 0.16);
+      border-radius: var(--radius-control);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+      max-height: 180px;
+      overflow: auto;
+      white-space: pre-wrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .path-size-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 236, 214, 0.12);
+    }
+
+    .path-size-section[hidden] {
+      display: none !important;
+    }
+
+    #joystickPad.sony-mode-locked {
+      pointer-events: none;
+      opacity: 0.52;
+      outline: 1px dashed rgba(207, 167, 90, 0.38);
+      outline-offset: -5px;
+    }
+
+    .sony-mode-row .gimbal-drive-row code {
+      font-size: 11px;
+      color: var(--gold-bright);
+    }
+
+    .gimbal-drive-panel {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--panel-border);
+    }
+
+    .gimbal-drive-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .gimbal-drive-row input {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      accent-color: var(--accent);
+    }
+
+    .gimbal-drive-row strong {
+      color: var(--gold);
+    }
+
+    .gimbal-drive-row code {
+      font-size: 11px;
+      color: var(--gold-bright);
+    }
+
+    .visually-hidden {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    .segmented {
+      display: flex;
+      gap: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      padding: 4px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.2);
+      margin-top: 10px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1) inset;
+    }
+
+    .segmented label {
+      flex: 1;
+      margin: 0;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 8px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      border-right: none;
+      border-radius: 999px;
+      transition:
+        background var(--dur-fast) var(--ease-soft),
+        color var(--dur-fast) var(--ease-soft),
+        box-shadow var(--dur-med) var(--ease-smooth);
+    }
+
+    .segmented label:last-child {
+      border-right: none;
+    }
+
+    .segmented label span {
+      pointer-events: none;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .segmented input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .segmented input:focus-visible + span {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    .segmented label:has(input:checked) {
+      background: linear-gradient(165deg, rgba(236, 205, 150, 0.22), rgba(110, 76, 48, 0.22));
+      color: var(--gold-bright);
+      box-shadow: 0 2px 16px var(--accent-glow);
+    }
+
+    details.advanced-block {
+      margin-top: 14px;
+      border: 1px solid rgba(212, 184, 130, 0.14);
+      border-radius: var(--radius-control);
+      background: rgba(0, 0, 0, 0.14);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      overflow: hidden;
+    }
+
+    details.advanced-block > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 12px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold-bright);
+      letter-spacing: 0.02em;
+      user-select: none;
+      font-family: var(--font-ui);
+      transition: background var(--dur-fast) var(--ease-soft);
+    }
+
+    details.advanced-block > summary:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    details.advanced-block > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.advanced-block > summary::after {
+      content: "▸";
+      float: right;
+      color: var(--muted);
+      font-size: 11px;
+      display: inline-block;
+      transition: transform var(--dur-med) var(--ease-smooth);
+    }
+
+    details.advanced-block[open] > summary::after {
+      transform: rotate(90deg);
+    }
+
+    details.advanced-block .advanced-inner {
+      padding: 0 14px 14px;
+      border-top: 1px solid rgba(212, 184, 130, 0.08);
+    }
+
+    /* --------------------------------------------------------------------
+       Mobile / tablet “path remote”: modes + point capture, minimal chrome
+       ------------------------------------------------------------------ */
+    .path-intro-mobile {
+      display: none;
+    }
+
+    .jog-h2-short {
+      display: none;
+    }
+
+    /* Fixed bottom bar — laptops & tablets (hidden on very wide desktops) */
+    .mobile-action-dock {
+      display: none;
+    }
+
+    /* ≤1440px: dock visible so most laptops see it, not only phones */
+    @media (max-width: 1440px) {
+      .app {
+        padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .mobile-action-dock {
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 100;
+        padding: 10px max(14px, env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-right, 0px));
+        background: rgba(22, 23, 26, 0.78);
+        backdrop-filter: blur(22px) saturate(1.12);
+        -webkit-backdrop-filter: blur(22px) saturate(1.12);
+        border-top: 1px solid rgba(255, 236, 214, 0.14);
+        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.28);
+      }
+
+      .mobile-action-dock .dock-btn {
+        flex: 1;
+        margin: 0;
+        min-height: 48px;
+        padding: 10px 8px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        border-radius: var(--radius-control);
+        white-space: nowrap;
+      }
+
+      .mobile-action-dock .dock-btn--primary {
+        flex: 1.2;
+        border-color: var(--accent-border);
+        background: linear-gradient(165deg, rgba(236, 205, 150, 0.26), rgba(110, 76, 48, 0.24));
+        color: var(--gold-bright);
+        box-shadow: 0 4px 24px var(--accent-glow);
+      }
+
+      .mobile-action-dock .dock-btn--danger {
+        flex: 0.85;
+        border-color: rgba(255, 92, 92, 0.45);
+        background: rgba(255, 77, 77, 0.14);
+        color: #ffd4d4;
+      }
+    }
+
+    /* ≤1180px: compact path remote (hide speed strip, etc.) */
+    @media (max-width: 1180px) {
+      .header .title span {
+        display: none;
+      }
+
+      .path-intro-desktop {
+        display: none;
+      }
+
+      .path-intro-mobile {
+        display: block;
+      }
+
+      .panel-speed {
+        display: none !important;
+      }
+
+      .panel-jog .jog-gimbal-stack {
+        display: none !important;
+      }
+
+      .panel-jog .jog-subtle-pad,
+      .panel-jog .jog-drive-remote {
+        display: none !important;
+      }
+
+      .jog-h2-full {
+        display: none;
+      }
+
+      .jog-h2-short {
+        display: inline;
+      }
+
+      .panel-jog h2 {
+        font-size: 0.95rem;
+      }
+
+      .panel-jog .padWrap > .subtle:first-of-type {
+        margin-top: 0;
+      }
+
+      .path-panel .path-mode-row .path-mode-btn {
+        min-height: 44px;
+        padding: 12px 18px;
+        font-size: 12px;
+      }
+
+      .motor-mode-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .path-list {
+        max-height: 120px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="title">
+        <strong>Aligned Rover</strong>
+        <span>Omni rover drive • WebSocket G-Code • Pointer Events</span>
+      </div>
+
+      <div class="chip">
+        <span id="connDot" class="dot"></span>
+        <span id="connText">Disconnected</span>
+      </div>
+      <div class="header-accent-line" aria-hidden="true"></div>
+    </div>
+
+    <div class="main-flow">
+    <section class="panel path-panel">
+      <h2>Path planner</h2>
+      <p class="subtle path-intro-desktop">Choose a mode. Line / arc / circle: drag pad sets targets only until you Run.</p>
+      <p class="subtle path-intro-mobile">Pick <strong>line</strong>, <strong>arc</strong>, or <strong>circle</strong> → drag the pad to aim the target → capture points → <strong>Run</strong>.</p>
+
+      <div class="path-mode-row" role="group" aria-label="Path type">
+        <button type="button" class="path-mode-btn active" data-path-mode="free">Free / manual</button>
+        <button type="button" class="path-mode-btn" data-path-mode="follow">Follow me</button>
+        <button type="button" class="path-mode-btn" data-path-mode="line">Straight line</button>
+        <button type="button" class="path-mode-btn" data-path-mode="arc">Arch (arc)</button>
+        <button type="button" class="path-mode-btn" data-path-mode="circle">Circle</button>
+      </div>
+
+      <p class="subtle" id="pathHint" style="margin-top:8px;">Manual: drag sends motion.</p>
+
+      <div id="pathSizeLine" class="path-size-section" hidden>
+        <p class="subtle">Line length: stretch all segments from the <strong>start</strong> point (captured points stay the same; Run uses the scaled path).</p>
+        <div class="sliderRow" style="margin-top:8px;">
+          <input type="range" id="lineStretchSlider" min="25" max="200" value="100" step="5" />
+          <div class="valuePill" id="lineStretchValue">100%</div>
+        </div>
+      </div>
+
+      <div id="pathSizeArc" class="path-size-section" hidden>
+        <p class="subtle">Arch size: scale the three points around the computed <strong>arc center</strong> (same bend direction; bigger or smaller radius).</p>
+        <div class="sliderRow" style="margin-top:8px;">
+          <input type="range" id="arcSizeSlider" min="25" max="200" value="100" step="5" />
+          <div class="valuePill" id="arcSizeValue">100%</div>
+        </div>
+      </div>
+
+      <div id="pathSizeCircle" class="path-size-section" hidden>
+        <p class="subtle">Circle size: radius in mm (slider and number stay in sync).</p>
+        <div class="sliderRow" style="margin-top:8px;">
+          <input type="range" id="circleRadiusSlider" min="10" max="450" value="100" step="1" />
+          <input type="number" id="circleRadiusInput" value="100" min="10" max="450" step="1" style="max-width: 88px; padding: 8px 10px;" />
+        </div>
+      </div>
+
+      <div class="helpBtns">
+        <button type="button" id="btnPathStart">Set start</button>
+        <button type="button" id="btnPathVia">Add waypoint</button>
+        <button type="button" id="btnPathEnd">Set end</button>
+        <button type="button" id="btnPathCenter">Set circle center</button>
+      </div>
+
+      <div class="helpBtns" style="margin-top:10px;">
+        <button type="button" id="btnPathClear" class="danger">Clear</button>
+        <button type="button" id="btnPathRun" class="primary">Run path</button>
+      </div>
+
+      <div class="path-list" id="pathListDisplay">No points</div>
+    </section>
+
+    <div class="grid">
+      <!-- Manual Jog -->
+      <section class="panel panel-jog">
+        <h2 class="jog-panel-title"><span class="jog-h2-full">Manual Jog</span><span class="jog-h2-short">Pad &amp; connect</span></h2>
+
+        <div class="padWrap">
+          <div class="helpBtns">
+            <button id="btnConnect" class="primary" type="button">Connect</button>
+            <button id="btnEmergency" class="danger" type="button">Emergency Stop</button>
+            <button id="btnOrigin" type="button">Reset Origin</button>
+            <button id="btnGimbalConnect" type="button">Gimbal Connect</button>
+          </div>
+
+          <div class="row" style="margin-top:10px;">
+            <div style="display:flex;flex-direction:column;gap:6px;flex:1;">
+              <div class="subtle">DLC32 Host</div>
+              <input id="hostInput" type="text" value="rover.local" />
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;flex:0 0 120px;">
+              <div class="subtle">Port</div>
+              <input id="portInput" type="number" value="81" min="1" max="65535" />
+            </div>
+          </div>
+
+          <div class="subtle jog-subtle-pad" style="margin-top:12px;">Who drives the base</div>
+          <div class="segmented jog-drive-remote" role="radiogroup" aria-label="Rover drive source">
+            <label title="Drag pad sends G-code; gimbal aims camera only">
+              <input type="radio" name="driveMode" id="driveModeManual" value="manual" checked />
+              <span>Manual<br /><span style="font-size:10px;font-weight:500;opacity:0.85">pad</span></span>
+            </label>
+            <label title="BLE pan (yaw) → DLC32 Z via PID; 5° deadzone, 15° min; connect Pocket 3 first">
+              <input type="radio" name="driveMode" id="driveModeDjiFollow" value="dji_follow" />
+              <span>DJI<br /><span style="font-size:10px;font-weight:500;opacity:0.85">Follow</span></span>
+            </label>
+          </div>
+          <p class="subtle jog-drive-remote" style="margin-top:8px;line-height:1.4;"><strong>DJI Follow</strong>: reads Pocket 3 pan over BLE; base <strong>Z</strong> tracks off-center pan (PID + slew). Pad / PS5 set X/Y. Use <strong>Gimbal Connect</strong>. Invert Z in Advanced if the base turns the wrong way.</p>
+
+          <input type="checkbox" id="chkDjiFollow" class="visually-hidden" tabindex="-1" aria-hidden="true" />
+        </div>
+
+        <div class="jog-dual-pad">
+          <div class="jog-rover-pane">
+            <div class="subtle" style="margin-bottom:8px;">Rover path</div>
+            <div id="joystickPad" aria-label="Drag rover icon" role="application">
+            <div class="gridLines"></div>
+            <canvas id="pathPreviewCanvas" class="path-preview-canvas" width="300" height="300" aria-hidden="true"></canvas>
+            <div class="crosshair"></div>
+            <div id="roverIcon" aria-hidden="true">
+              <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <radialGradient id="roverPadBody" cx="32%" cy="28%" r="72%">
+                    <stop offset="0%" stop-color="#35353a" />
+                    <stop offset="55%" stop-color="#1c1c20" />
+                    <stop offset="100%" stop-color="#0e0e10" />
+                  </radialGradient>
+                  <linearGradient id="roverPadWheel" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#222226" />
+                    <stop offset="45%" stop-color="#4a4a52" />
+                    <stop offset="100%" stop-color="#1a1a1e" />
+                  </linearGradient>
+                </defs>
+                <!-- Circular chassis (top-down, 3× 120° omni layout) -->
+                <circle cx="50" cy="50" r="36" fill="url(#roverPadBody)" stroke="rgba(212, 184, 130, 0.35)" stroke-width="1.25" />
+                <circle cx="50" cy="50" r="36" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="0.75" />
+                <!-- Wheels on rim: major axis tangent to circle; centers at 0°, 120°, 240° from top -->
+                <g transform="translate(50, 15) rotate(0)">
+                  <ellipse rx="11" ry="4.6" fill="url(#roverPadWheel)" stroke="rgba(255,255,255,0.22)" stroke-width="0.9" />
+                  <line x1="-7.5" y1="0" x2="7.5" y2="0" stroke="rgba(0,0,0,0.42)" stroke-width="0.65" stroke-dasharray="2 1.5" stroke-linecap="round" />
+                </g>
+                <g transform="translate(79.8, 67.5) rotate(120)">
+                  <ellipse rx="11" ry="4.6" fill="url(#roverPadWheel)" stroke="rgba(255,255,255,0.22)" stroke-width="0.9" />
+                  <line x1="-7.5" y1="0" x2="7.5" y2="0" stroke="rgba(0,0,0,0.42)" stroke-width="0.65" stroke-dasharray="2 1.5" stroke-linecap="round" />
+                </g>
+                <g transform="translate(20.2, 67.5) rotate(240)">
+                  <ellipse rx="11" ry="4.6" fill="url(#roverPadWheel)" stroke="rgba(255,255,255,0.22)" stroke-width="0.9" />
+                  <line x1="-7.5" y1="0" x2="7.5" y2="0" stroke="rgba(0,0,0,0.42)" stroke-width="0.65" stroke-dasharray="2 1.5" stroke-linecap="round" />
+                </g>
+                <!-- DLC32 / battery stack (reads as center hardware) -->
+                <rect x="40.5" y="40.5" width="19" height="19" rx="3.2" fill="rgba(10,10,12,0.94)" stroke="rgba(255,255,255,0.14)" />
+                <rect x="43" y="52" width="14" height="6" rx="1.2" fill="rgba(6,6,8,0.9)" stroke="rgba(255,255,255,0.08)" />
+              </svg>
+            </div>
+          </div>
+
+            <div class="row" style="margin-top:10px;">
+              <div class="subtle">Target X</div>
+              <div class="valuePill" id="targetX">0.00</div>
+            </div>
+            <div class="row" style="margin-top:8px;">
+              <div class="subtle">Target Y</div>
+              <div class="valuePill" id="targetY">0.00</div>
+            </div>
+          </div>
+
+        <div class="jog-gimbal-stack">
+        <div class="subtle" style="margin-bottom:10px;">Pan / Tilt Joystick</div>
+        <div id="gimbalPad" aria-label="Drag gimbal icon" role="application">
+          <div class="gridLines" style="opacity:0.25;"></div>
+          <div class="crosshair"></div>
+          <div id="gimbalIcon"></div>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <div class="subtle">Target Pitch</div>
+          <div class="valuePill" id="targetPitch">0.0</div>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <div class="subtle">Target Yaw</div>
+          <div class="valuePill" id="targetYaw">0.0</div>
+        </div>
+
+        <details class="advanced-block">
+          <summary>Advanced — DJI Follow (pan → Z)</summary>
+          <div class="advanced-inner">
+            <p class="subtle" style="margin:10px 0 8px;line-height:1.45;">PID on Pocket 3 pan vs neutral. Re-select <strong>DJI Follow</strong> above to re-arm neutral after BLE is live.</p>
+            <label class="gimbal-drive-row">
+              <input type="checkbox" id="chkGimbalRoverInvertZ" />
+              <span>Invert <strong>Z</strong> (rotation)</span>
+            </label>
+
+            <p class="subtle" style="margin-top:14px;">Pan → Z PID (5° deadzone, 15° min error before correction)</p>
+            <div class="subtle" style="margin-top:8px;">Kp (mm per °)</div>
+            <div class="sliderRow" style="margin-top:6px;">
+              <input type="range" id="djiFollowKpSlider" min="5" max="90" value="28" step="1" />
+              <div class="valuePill" id="djiFollowKpValue">2.8</div>
+            </div>
+            <div class="subtle" style="margin-top:8px;">Ki (integral gain)</div>
+            <div class="sliderRow" style="margin-top:6px;">
+              <input type="range" id="djiFollowKiSlider" min="0" max="40" value="6" step="1" />
+              <div class="valuePill" id="djiFollowKiValue">0.06</div>
+            </div>
+            <div class="subtle" style="margin-top:8px;">Kd (damping)</div>
+            <div class="sliderRow" style="margin-top:6px;">
+              <input type="range" id="djiFollowKdSlider" min="0" max="80" value="20" step="1" />
+              <div class="valuePill" id="djiFollowKdValue">0.20</div>
+            </div>
+            <div class="subtle" style="margin-top:8px;">Z slew limit (mm/s)</div>
+            <div class="sliderRow" style="margin-top:6px;">
+              <input type="range" id="djiFollowSlewSlider" min="50" max="800" value="400" step="10" />
+              <div class="valuePill" id="djiFollowSlewValue">400</div>
+            </div>
+          </div>
+        </details>
+        </div>
+        </div>
+      </section>
+
+      <!-- Speed Control -->
+      <section class="panel panel-speed">
+        <h2>Speed Control</h2>
+        <p class="subtle">Feed rate (F) used for `G1` moves. Drag to move.</p>
+
+        <div class="subtle" style="margin-top:10px;">Drive mode</div>
+        <div class="motor-mode-row" role="group" aria-label="Drive mode">
+          <button type="button" class="path-mode-btn" data-motor-mode="cine" title="Max 50 mm/s feed for tall poles; use Z / homing so the camera sits at working height, not ground level.">Cine-Slow</button>
+          <button type="button" class="path-mode-btn active" data-motor-mode="cruise">Cruise</button>
+          <button type="button" class="path-mode-btn" data-motor-mode="scout">Scout</button>
+        </div>
+        <p class="subtle" style="margin-top:6px;line-height:1.4;">PS5 left stick: exponential curve, then <strong>0.5&nbsp;s ease-in</strong> when ramping up and <strong>1.0&nbsp;s ease-out</strong> when ramping down or returning to center (same XY frame as the pad). Cine-Slow caps feed at 50&nbsp;mm/s for tall rigs.</p>
+
+        <div class="sliderRow" style="margin-top:12px;">
+          <input id="feedSlider" type="range" min="100" max="1500" step="10" value="300" />
+          <div class="valuePill" id="feedValue">300</div>
+        </div>
+        <p class="subtle" id="feedBaseHint" style="margin-top:6px;">—</p>
+
+        <div class="row">
+          <div class="subtle">Smoothing α (LERP)</div>
+          <div class="valuePill" id="smoothingAlphaValue">0.07</div>
+        </div>
+
+        <div class="helpBtns" style="margin-top:12px;">
+          <button id="btnCenter" type="button">Center (0,0)</button>
+        </div>
+      </section>
+    </div>
+    </div>
+  </div>
+
+  <nav class="mobile-action-dock" aria-label="Quick actions">
+    <button type="button" class="dock-btn" id="btnDockConnect">Connect</button>
+    <button type="button" class="dock-btn dock-btn--danger" id="btnDockEmergency">E-Stop</button>
+    <button type="button" class="dock-btn dock-btn--primary" id="btnDockRun">Run path</button>
+  </nav>
+
+  <script src="./AlignedRoverController.js"></script>
+  <script>
+    // UI helpers
+    const $ = (id) => document.getElementById(id);
+
+    const connDot = $('connDot');
+    const connText = $('connText');
+
+    const targetXEl = $('targetX');
+    const targetYEl = $('targetY');
+
+    const joystickPad = $('joystickPad');
+    const roverIcon = $('roverIcon');
+
+    const gimbalPad = $('gimbalPad');
+    const gimbalIcon = $('gimbalIcon');
+    const targetPitchEl = $('targetPitch');
+    const targetYawEl = $('targetYaw');
+
+    const btnGimbalConnect = $('btnGimbalConnect');
+
+    const hostInput = $('hostInput');
+    const portInput = $('portInput');
+
+    // Rover coordinate mapping (mm)
+    // 1000mm x 1000mm workspace:
+    //   center of the pad = (0,0)
+    //   pad edges = +/-500mm
+    const MAX_TRAVEL_MM = 500;
+
+    /** Drive feel: speed multiplier vs slider base + rover LERP α (PS5 sticks use same scaling). */
+    /** Cine: hard cap 50 mm/s (3000 mm/min F) for tall camera rigs; set Z for lens height before moves. */
+    const MOTOR_MODES = {
+      cine: { label: 'Cine-Slow', speedMult: 0.2, smoothingAlpha: 0.035, maxFeedMmPerMin: 50 * 60 },
+      cruise: { label: 'Cruise', speedMult: 0.55, smoothingAlpha: 0.07 },
+      scout: { label: 'Scout', speedMult: 1.0, smoothingAlpha: 0.14 },
+    };
+    let motorMode = 'cruise';
+    let baseFeedRate = 300;
+
+    function getMotorProfile() {
+      return MOTOR_MODES[motorMode] || MOTOR_MODES.cruise;
+    }
+
+    function getEffectiveFeedRate() {
+      const p = getMotorProfile();
+      const mult = p.speedMult;
+      let eff = Math.max(50, Math.round(baseFeedRate * mult));
+      if (p.maxFeedMmPerMin != null) eff = Math.min(eff, p.maxFeedMmPerMin);
+      return eff;
+    }
+
+    function refreshFeedDisplay() {
+      const eff = getEffectiveFeedRate();
+      const fv = $('feedValue');
+      if (fv) fv.textContent = String(eff);
+      const hint = $('feedBaseHint');
+      if (hint) {
+        const p = getMotorProfile();
+        let tail = `${Math.round(p.speedMult * 100)}% of base → F${eff}`;
+        if (p.maxFeedMmPerMin != null) {
+          tail += ` · cap ${(p.maxFeedMmPerMin / 60).toFixed(0)} mm/s (tall rig)`;
+        }
+        hint.textContent = `Slider base ${baseFeedRate} mm/min · ${p.label} (${tail})`;
+      }
+      const sm = $('smoothingAlphaValue');
+      if (sm) sm.textContent = String(getMotorProfile().smoothingAlpha);
+    }
+
+    function setMotorMode(mode) {
+      if (!MOTOR_MODES[mode]) return;
+      motorMode = mode;
+      document.querySelectorAll('[data-motor-mode]').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-motor-mode') === motorMode);
+      });
+      if (rover) rover.smoothingAlpha = getMotorProfile().smoothingAlpha;
+      refreshFeedDisplay();
+    }
+
+    /** Path preview on pad (matches CSS gold accent). */
+    const PATH_PREVIEW = {
+      stroke: 'rgba(236, 205, 145, 0.98)',
+      vertex: 'rgba(255, 244, 224, 0.92)',
+      circleMuted: 'rgba(207, 167, 90, 0.72)',
+      circleFill: 'rgba(207, 167, 90, 0.52)',
+    };
+
+    /** Last rover target in mm (same frame as pad: ±500). */
+    let lastTargetMm = { x: 0, y: 0 };
+
+    // --------------------------------------------------------------------
+    // Path planner (straight / arc / circle)
+    // --------------------------------------------------------------------
+    let pathMode = 'free'; // free | follow | line | arc | circle
+    let pathPoints = []; // { x, y } in mm
+    let circleCenter = null; // { x, y } when mode === 'circle'
+
+    const pathHintEl = $('pathHint');
+    const pathListDisplay = $('pathListDisplay');
+    const circleRadiusInput = $('circleRadiusInput');
+
+    function pathHintForMode(mode) {
+      switch (mode) {
+        case 'free':
+          return 'Manual: drag sends G-code continuously.';
+        case 'follow':
+          return 'Follow me: enables DJI Follow (pan → Z) when BLE is connected. Pick Manual above or Free / manual for hand driving.';
+        case 'line':
+          return 'Straight line: capture points, then use Line length to stretch from start (25–200%). Free / manual is unchanged.';
+        case 'arc':
+          return 'Arch: 3 points, then Arch size scales radius about the arc center (25–200%). Free / manual is unchanged.';
+        case 'circle':
+          return 'Circle: set center + radius (slider or number). Free / manual is unchanged.';
+        default:
+          return '';
+      }
+    }
+
+    function updatePathSizeVisibility() {
+      const lineEl = $('pathSizeLine');
+      const arcEl = $('pathSizeArc');
+      const circleEl = $('pathSizeCircle');
+      if (lineEl) lineEl.hidden = pathMode !== 'line';
+      if (arcEl) arcEl.hidden = pathMode !== 'arc';
+      if (circleEl) circleEl.hidden = pathMode !== 'circle';
+    }
+
+    /** Free-style pad: manual, follow-me, or vision (not waypoint capture modes). */
+    function isRoverPadFreeStyle() {
+      return pathMode === 'free' || pathMode === 'follow';
+    }
+
+    function applyFollowMeToggles() {
+      setDriveMode('dji_follow');
+    }
+
+    function clearFollowMeToggles() {
+      const mEl = $('chkDjiFollow');
+      if (!mEl || !mEl.checked) {
+        syncDriveModeRadios();
+        return;
+      }
+      setDriveMode('manual');
+    }
+
+    function setPathMode(mode) {
+      const prev = pathMode;
+
+      if (mode === 'follow') {
+        pathMode = 'follow';
+        applyFollowMeToggles();
+      } else {
+        if (prev === 'follow') {
+          clearFollowMeToggles();
+        }
+        pathMode = mode;
+      }
+
+      document.querySelectorAll('.path-mode-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-path-mode') === pathMode);
+      });
+      if (pathHintEl) pathHintEl.textContent = pathHintForMode(pathMode);
+      updatePathSizeVisibility();
+      syncSonyModePad();
+      drawPathPreview();
+    }
+
+    document.querySelectorAll('.path-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = btn.getAttribute('data-path-mode');
+        if (m) setPathMode(m);
+      });
+    });
+
+    function getLineStretchFactor() {
+      const el = $('lineStretchSlider');
+      if (!el) return 1;
+      return Number(el.value) / 100;
+    }
+
+    function getArcSizeFactor() {
+      const el = $('arcSizeSlider');
+      if (!el) return 1;
+      return Number(el.value) / 100;
+    }
+
+    function refreshPathListDisplay() {
+      if (pathListDisplay) {
+        if (pathMode === 'circle') {
+          const r = Number(circleRadiusInput && circleRadiusInput.value);
+          const c = circleCenter;
+          pathListDisplay.textContent = c
+            ? `Center: (${c.x.toFixed(1)}, ${c.y.toFixed(1)}) mm\nRadius (at Run): ${Number.isFinite(r) ? r : '—'} mm`
+            : 'Set circle center from current pad target.';
+        } else if (!pathPoints.length) {
+          pathListDisplay.textContent = 'No points';
+        } else {
+          const captured = pathPoints
+            .map((p, i) => `${i + 1}. (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) mm`)
+            .join('\n');
+
+          if (pathMode === 'line' && pathPoints.length >= 2) {
+            const pct = $('lineStretchSlider') ? $('lineStretchSlider').value : '100';
+            const scaled = applyLineStretch(pathPoints, getLineStretchFactor());
+            const atRun = scaled
+              .map((p, i) => `${i + 1}. (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) mm`)
+              .join('\n');
+            pathListDisplay.textContent =
+              `Captured:\n${captured}\n\nAt Run (${pct}% from start):\n${atRun}`;
+          } else if (pathMode === 'arc' && pathPoints.length === 3) {
+            const pct = $('arcSizeSlider') ? $('arcSizeSlider').value : '100';
+            const scaled = applyArcScale(pathPoints, getArcSizeFactor());
+            const atRun = scaled
+              .map((p, i) => `${i + 1}. (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) mm`)
+              .join('\n');
+            pathListDisplay.textContent =
+              `Captured:\n${captured}\n\nAt Run (${pct}% arc size):\n${atRun}`;
+          } else {
+            pathListDisplay.textContent = `Captured:\n${captured}`;
+          }
+        }
+      }
+      drawPathPreview();
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function circumcenter2D(A, B, C) {
+      const ax = A.x, ay = A.y, bx = B.x, by = B.y, cx = C.x, cy = C.y;
+      const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+      if (Math.abs(d) < 1e-6) return null;
+      const a2 = ax * ax + ay * ay;
+      const b2 = bx * bx + by * by;
+      const c2 = cx * cx + cy * cy;
+      const ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d;
+      const uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
+      return { x: ux, y: uy };
+    }
+
+    /** Positive = CCW in standard math (X right, Y up). */
+    function cross2(A, B, C) {
+      return (B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x);
+    }
+
+    function clonePoints(pts) {
+      return pts.map((p) => ({ x: p.x, y: p.y }));
+    }
+
+    function clampPointToWorkspace(p) {
+      return {
+        x: clamp(p.x, -MAX_TRAVEL_MM, MAX_TRAVEL_MM),
+        y: clamp(p.y, -MAX_TRAVEL_MM, MAX_TRAVEL_MM)
+      };
+    }
+
+    /** Stretch from first point: P_i' = P0 + (P_i - P0) * factor */
+    function applyLineStretch(points, factor) {
+      if (!points.length) return [];
+      if (points.length === 1) return [clampPointToWorkspace({ x: points[0].x, y: points[0].y })];
+      const P0 = points[0];
+      return points.map((p, i) => {
+        if (i === 0) return clampPointToWorkspace({ x: P0.x, y: P0.y });
+        return clampPointToWorkspace({
+          x: P0.x + (p.x - P0.x) * factor,
+          y: P0.y + (p.y - P0.y) * factor
+        });
+      });
+    }
+
+    /** Scale all three arc points about circumcenter (same arc shape, different radius). */
+    function applyArcScale(points, factor) {
+      if (points.length !== 3) return clonePoints(points);
+      const O = circumcenter2D(points[0], points[1], points[2]);
+      if (!O) return clonePoints(points);
+      return points.map((p) =>
+        clampPointToWorkspace({
+          x: O.x + (p.x - O.x) * factor,
+          y: O.y + (p.y - O.y) * factor
+        })
+      );
+    }
+
+    /** Workspace mm → canvas pixels (matches rover pad mapping). */
+    function mmToPadPx(tx, ty, cw, ch) {
+      const x = ((tx / MAX_TRAVEL_MM) + 1) * 0.5 * cw;
+      const y = ((-ty / MAX_TRAVEL_MM) + 1) * 0.5 * ch;
+      return [x, y];
+    }
+
+    /** Short arc on circle O from P to Q (for preview polyline). */
+    function interpArcMm(O, P, Q, n) {
+      const R = Math.hypot(P.x - O.x, P.y - O.y);
+      if (R < 1e-6) return [{ x: P.x, y: P.y }, { x: Q.x, y: Q.y }];
+      let a0 = Math.atan2(P.y - O.y, P.x - O.x);
+      let a1 = Math.atan2(Q.y - O.y, Q.x - O.x);
+      let d = a1 - a0;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+      const out = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        const a = a0 + d * t;
+        out.push({ x: O.x + R * Math.cos(a), y: O.y + R * Math.sin(a) });
+      }
+      return out;
+    }
+
+    function drawPathVertices(ctx, pts, w, h) {
+      ctx.fillStyle = PATH_PREVIEW.vertex;
+      for (const p of pts) {
+        const [x, y] = mmToPadPx(p.x, p.y, w, h);
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawPathPreview() {
+      const canvas = $('pathPreviewCanvas');
+      if (!canvas || !joystickPad) return;
+      const rect = joystickPad.getBoundingClientRect();
+      const w = Math.max(1, Math.round(rect.width));
+      const h = Math.max(1, Math.round(rect.height));
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      if (pathMode === 'free' || pathMode === 'follow') return;
+
+      ctx.strokeStyle = PATH_PREVIEW.stroke;
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      const rubber = lastTargetMm;
+
+      if (pathMode === 'line') {
+        // No points yet: show dashed guide from workspace origin → current pad target (where Set start will grab).
+        if (pathPoints.length === 0) {
+          const [ox, oy] = mmToPadPx(0, 0, w, h);
+          const [rx, ry] = mmToPadPx(rubber.x, rubber.y, w, h);
+          if (Math.hypot(rx - ox, ry - oy) > 2) {
+            ctx.save();
+            ctx.setLineDash([7, 5]);
+            ctx.globalAlpha = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(ox, oy);
+            ctx.lineTo(rx, ry);
+            ctx.stroke();
+            ctx.restore();
+          }
+          return;
+        }
+
+        const pts =
+          pathPoints.length >= 2
+            ? applyLineStretch(pathPoints, getLineStretchFactor())
+            : pathPoints.map((p) => ({ x: p.x, y: p.y }));
+        ctx.beginPath();
+        const [x0, y0] = mmToPadPx(pts[0].x, pts[0].y, w, h);
+        ctx.moveTo(x0, y0);
+        for (let i = 1; i < pts.length; i++) {
+          const [px, py] = mmToPadPx(pts[i].x, pts[i].y, w, h);
+          ctx.lineTo(px, py);
+        }
+        if (pts.length >= 2) ctx.stroke();
+
+        const last = pts[pts.length - 1];
+        const [lx, ly] = mmToPadPx(last.x, last.y, w, h);
+        const [rbx, rby] = mmToPadPx(rubber.x, rubber.y, w, h);
+        if (Math.hypot(rbx - lx, rby - ly) > 2) {
+          ctx.save();
+          ctx.setLineDash([6, 4]);
+          ctx.globalAlpha = 0.55;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(rbx, rby);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        drawPathVertices(ctx, pts, w, h);
+        return;
+      }
+
+      if (pathMode === 'arc') {
+        if (pathPoints.length === 3) {
+          const pts = applyArcScale(pathPoints, getArcSizeFactor());
+          const A = pts[0], B = pts[1], C = pts[2];
+          const O = circumcenter2D(A, B, C);
+          if (!O) {
+            drawPathVertices(ctx, pts, w, h);
+            return;
+          }
+          const seg1 = interpArcMm(O, A, B, 22);
+          const seg2 = interpArcMm(O, B, C, 22);
+          const poly = seg1.concat(seg2.slice(1));
+          ctx.beginPath();
+          const [fx, fy] = mmToPadPx(poly[0].x, poly[0].y, w, h);
+          ctx.moveTo(fx, fy);
+          for (let i = 1; i < poly.length; i++) {
+            const [px, py] = mmToPadPx(poly[i].x, poly[i].y, w, h);
+            ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          drawPathVertices(ctx, pts, w, h);
+          return;
+        }
+        if (pathPoints.length === 0) {
+          const [ox, oy] = mmToPadPx(0, 0, w, h);
+          const [rx, ry] = mmToPadPx(rubber.x, rubber.y, w, h);
+          if (Math.hypot(rx - ox, ry - oy) > 2) {
+            ctx.save();
+            ctx.setLineDash([7, 5]);
+            ctx.globalAlpha = 0.65;
+            ctx.beginPath();
+            ctx.moveTo(ox, oy);
+            ctx.lineTo(rx, ry);
+            ctx.stroke();
+            ctx.restore();
+          }
+          return;
+        }
+        ctx.beginPath();
+        const [ax, ay] = mmToPadPx(pathPoints[0].x, pathPoints[0].y, w, h);
+        ctx.moveTo(ax, ay);
+        for (let i = 1; i < pathPoints.length; i++) {
+          const [px, py] = mmToPadPx(pathPoints[i].x, pathPoints[i].y, w, h);
+          ctx.lineTo(px, py);
+        }
+        if (pathPoints.length >= 2) ctx.stroke();
+        const lastP = pathPoints[pathPoints.length - 1];
+        const [lx, ly] = mmToPadPx(lastP.x, lastP.y, w, h);
+        const [rbx, rby] = mmToPadPx(rubber.x, rubber.y, w, h);
+        if (Math.hypot(rbx - lx, rby - ly) > 2) {
+          ctx.save();
+          ctx.setLineDash([6, 4]);
+          ctx.globalAlpha = 0.55;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(rbx, rby);
+          ctx.stroke();
+          ctx.restore();
+        }
+        drawPathVertices(ctx, pathPoints, w, h);
+        return;
+      }
+
+      if (pathMode === 'circle' && circleCenter) {
+        const r = Number(circleRadiusInput && circleRadiusInput.value);
+        const [cx, cy] = mmToPadPx(circleCenter.x, circleCenter.y, w, h);
+        if (!Number.isFinite(r) || r <= 0) {
+          ctx.fillStyle = PATH_PREVIEW.circleMuted;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+          ctx.fill();
+          return;
+        }
+        const rpx = (r / MAX_TRAVEL_MM) * Math.min(w, h) * 0.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rpx, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = PATH_PREVIEW.circleFill;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function buildPathCommands() {
+      const f = getEffectiveFeedRate();
+      if (pathMode === 'line') {
+        if (pathPoints.length < 2) {
+          alert('Straight line needs at least 2 points (start + end).');
+          return null;
+        }
+        const pts = applyLineStretch(pathPoints, getLineStretchFactor());
+        if (pts.length < 2) {
+          alert('Straight line needs at least 2 points (start + end).');
+          return null;
+        }
+        return pts.map((p) => `G1 X${p.x.toFixed(2)} Y${p.y.toFixed(2)} F${f}`);
+      }
+      if (pathMode === 'arc') {
+        if (pathPoints.length !== 3) {
+          alert('Arch needs exactly 3 points: start, waypoint on arc, end.');
+          return null;
+        }
+        const pts = applyArcScale(pathPoints, getArcSizeFactor());
+        const A = pts[0], B = pts[1], C = pts[2];
+        const O = circumcenter2D(A, B, C);
+        if (!O) {
+          alert('Those 3 points are collinear — pick a different middle point.');
+          return null;
+        }
+        const I = O.x - A.x;
+        const J = O.y - A.y;
+        const ccw = cross2(A, B, C) >= 0;
+        const arc = ccw ? 'G3' : 'G2';
+        return [
+          `G1 X${A.x.toFixed(2)} Y${A.y.toFixed(2)} F${f}`,
+          `${arc} X${C.x.toFixed(2)} Y${C.y.toFixed(2)} I${I.toFixed(2)} J${J.toFixed(2)} F${f}`
+        ];
+      }
+      if (pathMode === 'circle') {
+        if (!circleCenter) {
+          alert('Set circle center from the pad first.');
+          return null;
+        }
+        const r = Number(circleRadiusInput && circleRadiusInput.value);
+        if (!Number.isFinite(r) || r < 10 || r > MAX_TRAVEL_MM) {
+          alert('Enter a valid circle radius (mm), within your workspace.');
+          return null;
+        }
+        const cx = circleCenter.x;
+        const cy = circleCenter.y;
+        const sx = cx + r;
+        const sy = cy;
+        return [
+          `G1 X${sx.toFixed(2)} Y${sy.toFixed(2)} F${f}`,
+          `G3 X${sx.toFixed(2)} Y${sy.toFixed(2)} I${(-r).toFixed(2)} J0 F${f}`
+        ];
+      }
+      return null;
+    }
+
+    async function runPathPlanner() {
+      if (!rover || !rover.isConnected) {
+        alert('Connect to the rover first.');
+        return;
+      }
+      if (pathMode === 'follow') {
+        alert('Follow me is active — switch to Line, Arc, or Circle to run a planned path.');
+        return;
+      }
+      const cmds = buildPathCommands();
+      if (!cmds || !cmds.length) return;
+      for (let i = 0; i < cmds.length; i++) {
+        rover.sendCommand(cmds[i]);
+        await sleep(120);
+      }
+    }
+
+    $('btnPathStart').addEventListener('click', () => {
+      if (pathMode === 'circle' || pathMode === 'follow') return;
+      pathPoints = [{ x: lastTargetMm.x, y: lastTargetMm.y }];
+      refreshPathListDisplay();
+    });
+    $('btnPathVia').addEventListener('click', () => {
+      if (pathMode === 'circle' || pathMode === 'follow') return;
+      if (!pathPoints.length) {
+        alert('Set start first.');
+        return;
+      }
+      pathPoints.push({ x: lastTargetMm.x, y: lastTargetMm.y });
+      refreshPathListDisplay();
+    });
+    $('btnPathEnd').addEventListener('click', () => {
+      if (pathMode === 'circle' || pathMode === 'follow') return;
+      if (!pathPoints.length) {
+        alert('Set start first.');
+        return;
+      }
+      pathPoints.push({ x: lastTargetMm.x, y: lastTargetMm.y });
+      refreshPathListDisplay();
+    });
+    $('btnPathCenter').addEventListener('click', () => {
+      if (pathMode === 'follow') return;
+      circleCenter = { x: lastTargetMm.x, y: lastTargetMm.y };
+      refreshPathListDisplay();
+    });
+    $('btnPathClear').addEventListener('click', () => {
+      pathPoints = [];
+      circleCenter = null;
+      refreshPathListDisplay();
+    });
+    $('btnPathRun').addEventListener('click', () => runPathPlanner());
+
+    const lineStretchSlider = $('lineStretchSlider');
+    const lineStretchValue = $('lineStretchValue');
+    if (lineStretchSlider && lineStretchValue) {
+      lineStretchValue.textContent = `${lineStretchSlider.value}%`;
+      lineStretchSlider.addEventListener('input', () => {
+        lineStretchValue.textContent = `${lineStretchSlider.value}%`;
+        refreshPathListDisplay();
+      });
+    }
+
+    const arcSizeSlider = $('arcSizeSlider');
+    const arcSizeValue = $('arcSizeValue');
+    if (arcSizeSlider && arcSizeValue) {
+      arcSizeValue.textContent = `${arcSizeSlider.value}%`;
+      arcSizeSlider.addEventListener('input', () => {
+        arcSizeValue.textContent = `${arcSizeSlider.value}%`;
+        refreshPathListDisplay();
+      });
+    }
+
+    const circleRadiusSlider = $('circleRadiusSlider');
+    function syncCircleRadiusFromSlider() {
+      if (circleRadiusInput && circleRadiusSlider) {
+        circleRadiusInput.value = circleRadiusSlider.value;
+      }
+      refreshPathListDisplay();
+    }
+    function syncCircleRadiusFromInput() {
+      if (!circleRadiusInput || !circleRadiusSlider) return;
+      let v = Number(circleRadiusInput.value);
+      if (!Number.isFinite(v)) return;
+      v = clamp(v, 10, 450);
+      circleRadiusInput.value = String(v);
+      circleRadiusSlider.value = String(Math.round(v));
+      refreshPathListDisplay();
+    }
+    if (circleRadiusSlider && circleRadiusInput) {
+      circleRadiusSlider.value = circleRadiusInput.value;
+      circleRadiusSlider.addEventListener('input', syncCircleRadiusFromSlider);
+      circleRadiusInput.addEventListener('input', syncCircleRadiusFromInput);
+    }
+
+    function clamp(n, min, max) {
+      return Math.max(min, Math.min(max, n));
+    }
+
+    function setDot(connected, healthy, emergencyTriggered) {
+      connDot.classList.remove('ok', 'bad', 'warn');
+      if (!connected) connDot.classList.add('bad');
+      else if (emergencyTriggered) connDot.classList.add('warn');
+      else if (healthy) connDot.classList.add('ok');
+
+      if (!connected) connText.textContent = 'Disconnected';
+      else if (emergencyTriggered) connText.textContent = 'Emergency';
+      else if (healthy) connText.textContent = 'Connected';
+      else connText.textContent = 'Timeout risk';
+    }
+
+    $('feedSlider').addEventListener('input', (e) => {
+      baseFeedRate = Number(e.target.value);
+      refreshFeedDisplay();
+    });
+
+    document.querySelectorAll('[data-motor-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = btn.getAttribute('data-motor-mode');
+        if (m) setMotorMode(m);
+      });
+    });
+
+    let rover = null;
+
+    // ====================================================================
+    // GIMBAL (UI targets + telemetry placeholders)
+    // ====================================================================
+    const MAX_PITCH_DEG = 90;     // UP = +pitch
+    const MAX_YAW_DEG = 180;     // LEFT = -yaw
+
+    let gimbal = {
+      connected: false,
+      // Latest *telemetry* from Pocket 3 (deg)
+      pitchDeg: null,
+      yawDeg: null,
+      // Latest UI targets (deg)
+      targetPitchDeg: 0,
+      targetYawDeg: 0,
+
+      // DUML expects velocity in [-1000, 1000] (int16)
+      targetPitchVel: 0,
+      targetYawVel: 0,
+      smoothedPitchVel: 0,
+      smoothedYawVel: 0,
+
+      lastTelemetryAt: 0
+    };
+
+    const DJI_FOLLOW_TICK_MS = 50;
+    const DJI_FOLLOW_MAX_Z_MM = 320;
+
+    /** DJI Follow: pan (yaw) from BLE → DLC32 Z via PID + output slew. */
+    const DJI_FOLLOW_DEADZONE_DEG = 5;
+    const DJI_FOLLOW_MIN_ACTIVE_DEG = 15;
+    const DJI_FOLLOW_INTEGRAL_CLAMP = 120;
+
+    let djiFollowNeutralYaw = null;
+    let djiFollowIntegral = 0;
+    let djiFollowLastErr = 0;
+    let djiFollowLastPidTime = 0;
+    let djiFollowZCommand = 0;
+
+    function djiFollowEnabled() {
+      const el = $('chkDjiFollow');
+      return !!(el && el.checked);
+    }
+
+    function getDjiFollowKp() {
+      const s = $('djiFollowKpSlider');
+      return s ? Number(s.value) / 10 : 2.8;
+    }
+    function getDjiFollowKi() {
+      const s = $('djiFollowKiSlider');
+      return s ? Number(s.value) / 100 : 0.06;
+    }
+    function getDjiFollowKd() {
+      const s = $('djiFollowKdSlider');
+      return s ? Number(s.value) / 100 : 0.2;
+    }
+    function getDjiFollowSlewMmPerS() {
+      const s = $('djiFollowSlewSlider');
+      return s ? Number(s.value) : 400;
+    }
+
+    function djiFollowTelemetryFresh() {
+      return (
+        gimbal.connected &&
+        gimbal.yawDeg != null &&
+        Date.now() - gimbal.lastTelemetryAt <= 750
+      );
+    }
+
+    function resetDjiFollowPidState() {
+      djiFollowNeutralYaw = null;
+      djiFollowIntegral = 0;
+      djiFollowLastErr = 0;
+      djiFollowLastPidTime = 0;
+      djiFollowZCommand = 0;
+    }
+
+    function maybeArmDjiFollowNeutral(fromBleDecode) {
+      if (!fromBleDecode || !djiFollowEnabled()) return;
+      if (gimbal.yawDeg == null) return;
+      if (djiFollowNeutralYaw === null) {
+        djiFollowNeutralYaw = gimbal.yawDeg;
+        djiFollowIntegral = 0;
+        djiFollowLastErr = 0;
+        djiFollowLastPidTime = 0;
+      }
+    }
+
+    function getRoverZForPadOrGamepad() {
+      if (djiFollowEnabled()) return djiFollowZCommand;
+      return 0;
+    }
+
+    function sonyModeEnabled() {
+      return false;
+    }
+
+    function syncSonyModePad() {
+      const pad = $('joystickPad');
+      if (!pad) return;
+      pad.classList.toggle('sony-mode-locked', sonyModeEnabled() && isRoverPadFreeStyle());
+    }
+
+    function setGimbalTelemetry(pitchDeg, yawDeg, fromBleDecode = false) {
+      gimbal.pitchDeg = pitchDeg;
+      gimbal.yawDeg = yawDeg;
+      maybeArmDjiFollowNeutral(fromBleDecode);
+    }
+
+    /** Map workspace mm → pad pixel coords (same frame as pointer → mm). */
+    function mmToRoverPadPx(tx, ty, rect) {
+      const nx = tx / MAX_TRAVEL_MM;
+      const ny = -ty / MAX_TRAVEL_MM;
+      const px = ((nx + 1) / 2) * rect.width;
+      const py = ((ny + 1) / 2) * rect.height;
+      return [px, py];
+    }
+
+    function syncDriveModeRadios() {
+      const mode = djiFollowEnabled() ? 'dji_follow' : 'manual';
+      const el = document.querySelector(`input[name="driveMode"][value="${mode}"]`);
+      if (el) el.checked = true;
+    }
+
+    function setDriveMode(mode) {
+      const mEl = $('chkDjiFollow');
+      if (!mEl) return;
+      const prevFollow = mEl.checked;
+
+      if (mode === 'manual') {
+        mEl.checked = false;
+      } else if (mode === 'dji_follow') {
+        mEl.checked = true;
+      } else {
+        return;
+      }
+
+      const nextFollow = mEl.checked;
+
+      if (nextFollow && !prevFollow) {
+        resetDjiFollowPidState();
+        if (gimbal.connected && gimbal.yawDeg != null && Date.now() - gimbal.lastTelemetryAt <= 750) {
+          djiFollowNeutralYaw = gimbal.yawDeg;
+        }
+      }
+      if (prevFollow && !nextFollow) resetDjiFollowPidState();
+
+      syncSonyModePad();
+      syncDriveModeRadios();
+    }
+
+    function tickDjiFollow() {
+      if (!djiFollowEnabled() || !rover || !rover.isConnected || !isRoverPadFreeStyle()) return;
+      if (sonyModeEnabled()) return;
+
+      const now = Date.now();
+      if (djiFollowLastPidTime === 0) djiFollowLastPidTime = now;
+      const dt = Math.min(0.25, Math.max(0.001, (now - djiFollowLastPidTime) / 1000));
+      djiFollowLastPidTime = now;
+
+      const slew = getDjiFollowSlewMmPerS();
+
+      if (!gimbal.connected || !djiFollowTelemetryFresh() || djiFollowNeutralYaw === null) {
+        djiFollowIntegral *= 0.85;
+        const maxStep = slew * dt;
+        djiFollowZCommand += clamp(0 - djiFollowZCommand, -maxStep, maxStep);
+        rover.updateJoystick(lastTargetMm.x, lastTargetMm.y, djiFollowZCommand, getEffectiveFeedRate());
+        return;
+      }
+
+      const raw = gimbal.yawDeg - djiFollowNeutralYaw;
+      let e = 0;
+      if (Math.abs(raw) >= DJI_FOLLOW_MIN_ACTIVE_DEG) {
+        const mag = Math.abs(raw) - DJI_FOLLOW_DEADZONE_DEG;
+        if (mag > 0) e = Math.sign(raw) * mag;
+      }
+
+      djiFollowIntegral += e * dt;
+      djiFollowIntegral = clamp(djiFollowIntegral, -DJI_FOLLOW_INTEGRAL_CLAMP, DJI_FOLLOW_INTEGRAL_CLAMP);
+
+      const de = (e - djiFollowLastErr) / dt;
+      djiFollowLastErr = e;
+
+      let u = getDjiFollowKp() * e + getDjiFollowKi() * djiFollowIntegral + getDjiFollowKd() * de;
+      if ($('chkGimbalRoverInvertZ') && $('chkGimbalRoverInvertZ').checked) u = -u;
+      u = clamp(u, -DJI_FOLLOW_MAX_Z_MM, DJI_FOLLOW_MAX_Z_MM);
+
+      const maxStep = slew * dt;
+      djiFollowZCommand += clamp(u - djiFollowZCommand, -maxStep, maxStep);
+
+      rover.updateJoystick(lastTargetMm.x, lastTargetMm.y, djiFollowZCommand, getEffectiveFeedRate());
+    }
+
+    function pushRoverFreeMode(tx, ty) {
+      if (!rover || !rover.isConnected || !isRoverPadFreeStyle()) return;
+      if (sonyModeEnabled()) return;
+      rover.updateJoystick(tx, ty, getRoverZForPadOrGamepad(), getEffectiveFeedRate());
+    }
+
+    // ================================================================
+    // PS5 / gamepad (left stick → workspace target; scaled by drive mode)
+    // ================================================================
+    const GAMEPAD_DEADZONE = 0.12;
+    /** >1 = finer output near center; full deflection still reaches max travel. */
+    const GAMEPAD_STICK_EXPONENT = 2.35;
+    /** Asymmetric first-order follow: shorter τ when |desired| increasing, longer when decreasing (reduces rigid-frame jerk). */
+    const GAMEPAD_EASE_IN_S = 0.5;
+    const GAMEPAD_EASE_OUT_S = 1.0;
+
+    let gamepadFilteredX = 0;
+    let gamepadFilteredY = 0;
+    let lastGamepadEaseMs = null;
+
+    /** After pad input, keep filtered gamepad state aligned with workspace target. */
+    function resetGamepadEaseFromPad() {
+      gamepadFilteredX = lastTargetMm.x;
+      gamepadFilteredY = lastTargetMm.y;
+      lastGamepadEaseMs = null;
+    }
+
+    /** Map stick axis (≈±1) through deadzone then exponential curve. */
+    function gamepadAxisToUnit(v, dz, exp) {
+      const av = Math.abs(v);
+      if (av <= dz) return 0;
+      const u = Math.min(1, (av - dz) / (1 - dz));
+      return Math.sign(v) * Math.pow(u, exp);
+    }
+
+    function applyGamepadRoverTarget(tx, ty) {
+      lastTargetMm.x = tx;
+      lastTargetMm.y = ty;
+      targetXEl.textContent = tx.toFixed(2);
+      targetYEl.textContent = ty.toFixed(2);
+      if (joystickPad && roverIcon) {
+        const rect = joystickPad.getBoundingClientRect();
+        const [px, py] = mmToRoverPadPx(tx, ty, rect);
+        roverIcon.style.left = px + 'px';
+        roverIcon.style.top = py + 'px';
+      }
+      pushRoverFreeMode(tx, ty);
+    }
+
+    function pollGamepadRover() {
+      const list = navigator.getGamepads ? navigator.getGamepads() : [];
+      let gp = null;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i]) {
+          gp = list[i];
+          break;
+        }
+      }
+      if (!gp || !rover || !rover.isConnected) return;
+      if (!isRoverPadFreeStyle() || sonyModeEnabled()) return;
+      /* DJI Follow: gamepad drives X/Y; Z from tickDjiFollow */
+      if (dragging) return;
+
+      const ax0 = gp.axes[0] ?? 0;
+      const ax1 = gp.axes[1] ?? 0;
+      const ux0 = gamepadAxisToUnit(ax0, GAMEPAD_DEADZONE, GAMEPAD_STICK_EXPONENT);
+      const ux1 = gamepadAxisToUnit(ax1, GAMEPAD_DEADZONE, GAMEPAD_STICK_EXPONENT);
+      const desiredX = ux0 * MAX_TRAVEL_MM;
+      const desiredY = -ux1 * MAX_TRAVEL_MM;
+
+      const now = performance.now();
+      let dtSec = 1 / 60;
+      if (lastGamepadEaseMs != null) {
+        dtSec = Math.min(0.1, Math.max(0.001, (now - lastGamepadEaseMs) / 1000));
+      }
+      lastGamepadEaseMs = now;
+
+      const dMag = Math.hypot(desiredX, desiredY);
+      const sMag = Math.hypot(gamepadFilteredX, gamepadFilteredY);
+      const tau = dMag > sMag + 3 ? GAMEPAD_EASE_IN_S : GAMEPAD_EASE_OUT_S;
+      const alpha = 1 - Math.exp(-dtSec / tau);
+      gamepadFilteredX += (desiredX - gamepadFilteredX) * alpha;
+      gamepadFilteredY += (desiredY - gamepadFilteredY) * alpha;
+
+      applyGamepadRoverTarget(gamepadFilteredX, gamepadFilteredY);
+    }
+
+    function gamepadLoop() {
+      requestAnimationFrame(gamepadLoop);
+      pollGamepadRover();
+    }
+    gamepadLoop();
+
+    let lastUiHapticMs = 0;
+    function gamepadUiHaptic() {
+      const now = Date.now();
+      if (now - lastUiHapticMs < 85) return;
+      lastUiHapticMs = now;
+      const list = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (let i = 0; i < list.length; i++) {
+        const g = list[i];
+        if (!g || !g.vibrationActuator) continue;
+        const va = g.vibrationActuator;
+        try {
+          if (typeof va.pulse === 'function') {
+            va.pulse(0.4, 42);
+            return;
+          }
+        } catch (e1) {
+          /* try playEffect */
+        }
+        try {
+          if (typeof va.playEffect === 'function') {
+            va.playEffect('dual-rumble', {
+              startDelay: 0,
+              duration: 48,
+              weakMagnitude: 0.35,
+              strongMagnitude: 0.5,
+            });
+            return;
+          }
+        } catch (e2) {
+          /* no haptics */
+        }
+      }
+    }
+
+    document.body.addEventListener(
+      'click',
+      (ev) => {
+        const el = ev.target;
+        if (el.closest && el.closest('input[type="range"], input[type="number"], input[type="text"], textarea')) return;
+        if (
+          el.closest &&
+          (el.closest('button') ||
+            el.closest('.path-mode-btn') ||
+            el.closest('.segmented label') ||
+            el.closest('summary'))
+        ) {
+          gamepadUiHaptic();
+        }
+      },
+      true
+    );
+
+    // ================================================================
+    // DJI Pocket 3 Web Bluetooth (DUML)
+    // ================================================================
+    const DJI_BLE_SERVICE_UUID = '0000ff01-0000-1000-8000-00805f9b34fb';
+    const DJI_BLE_CHARACTERISTIC_UUID = '0000ff02-0000-1000-8000-00805f9b34fb';
+
+    const DUML_HEADER = 0x55;
+    const DUML_GIMBAL_SET = 0x04;
+    const DUML_VEL_CMD_ID = 0x0C;
+
+    const DUML_MAX_VEL = 1000;
+    const DUML_LERP_ALPHA = 0.07; // same “cinema dolly” feel as rover smoothing
+
+    const DUML_SEND_HZ = 20;
+    const DUML_SEND_INTERVAL_MS = 1000 / DUML_SEND_HZ;
+
+    // NOTE: Byte order (endianness) wasn’t specified in your message.
+    // I’m using big-endian for the int16 payload.
+    const DUML_INT16_ENDIAN = 'big';
+
+    let pocketDevice = null;
+    let pocketCharacteristic = null;
+    let pocketSendTimer = null;
+    let pocketTelemetryTimer = null;
+
+    function clampInt(n, min, max) {
+      return Math.max(min, Math.min(max, n));
+    }
+
+    function toInt16Bytes(n) {
+      const clamped = clampInt(n, -DUML_MAX_VEL, DUML_MAX_VEL);
+      // Convert to 16-bit two's complement representation.
+      const u16 = clamped < 0 ? (0x10000 + clamped) : clamped;
+      const hi = (u16 >> 8) & 0xff;
+      const lo = u16 & 0xff;
+      if (DUML_INT16_ENDIAN === 'little') return [lo, hi];
+      return [hi, lo];
+    }
+
+    function buildDumlGimbalVelocityFrame(yawVel, pitchVel) {
+      // DUML velocity frame (per your spec):
+      // [0] header 0x55
+      // [1] cmd set 0x04 (Gimbal)
+      // [2] cmd id 0x0C (Velocity Control)
+      // [3..4] yaw velocity int16
+      // [5..6] pitch velocity int16
+      const [yawHi, yawLo] = toInt16Bytes(yawVel);
+      const [pitchHi, pitchLo] = toInt16Bytes(pitchVel);
+      return new Uint8Array([
+        DUML_HEADER,
+        DUML_GIMBAL_SET,
+        DUML_VEL_CMD_ID,
+        yawHi, yawLo,
+        pitchHi, pitchLo
+      ]);
+    }
+
+    function degToDumlVel(deg, maxAbsDeg) {
+      // Map joystick degrees into DUML velocity range [-1000, 1000].
+      const scaled = (deg / maxAbsDeg) * DUML_MAX_VEL;
+      // DUML payload is signed int16.
+      return clampInt(Math.round(scaled), -DUML_MAX_VEL, DUML_MAX_VEL);
+    }
+
+    function computeTargetVelocitiesFromJoystick() {
+      gimbal.targetYawVel = degToDumlVel(gimbal.targetYawDeg, MAX_YAW_DEG);
+      gimbal.targetPitchVel = degToDumlVel(gimbal.targetPitchDeg, MAX_PITCH_DEG);
+    }
+
+    async function connectPocket3Gimbal() {
+      if (!navigator.bluetooth) {
+        alert('Web Bluetooth is not available in this browser.');
+        return false;
+      }
+
+      if (gimbal.connected && pocketDevice && pocketDevice.gatt && pocketDevice.gatt.connected) {
+        return true;
+      }
+
+      try {
+        // “Scan + pairing” in Web Bluetooth is done via requestDevice (user-gesture required).
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [DJI_BLE_SERVICE_UUID] }],
+          optionalServices: [DJI_BLE_SERVICE_UUID]
+        });
+
+        pocketDevice = device;
+
+        device.addEventListener('gattserverdisconnected', () => {
+          gimbal.connected = false;
+          resetDjiFollowPidState();
+          pocketCharacteristic = null;
+          if (pocketSendTimer) clearInterval(pocketSendTimer);
+          if (pocketTelemetryTimer) clearInterval(pocketTelemetryTimer);
+          pocketSendTimer = null;
+          pocketTelemetryTimer = null;
+          btnGimbalConnect.textContent = 'Gimbal Connect';
+          setGimbalTelemetry(null, null);
+        });
+
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(DJI_BLE_SERVICE_UUID);
+        const characteristic = await service.getCharacteristic(DJI_BLE_CHARACTERISTIC_UUID);
+        pocketCharacteristic = characteristic;
+
+        // Start notifications if supported (telemetry).
+        if (characteristic.properties && characteristic.properties.notify) {
+          await characteristic.startNotifications();
+          characteristic.addEventListener('charactervaluechanged', (event) => {
+            try {
+              const dv = event.target.value; // DataView
+              if (!dv || dv.byteLength < 4) return;
+
+              // Heuristic decode:
+              // Attempt to parse two int16 values that represent yaw/pitch.
+              const int16a = dv.getInt16(0, true);
+              const int16b = dv.getInt16(2, true);
+
+              // Try both {yaw=a, pitch=b} and {yaw=b, pitch=a} with /10 or /100 scaling.
+              const candidates = [];
+              candidates.push({ yaw: int16a / 10, pitch: int16b / 10 });
+              candidates.push({ yaw: int16a / 100, pitch: int16b / 100 });
+              candidates.push({ yaw: int16b / 10, pitch: int16a / 10 });
+              candidates.push({ yaw: int16b / 100, pitch: int16a / 100 });
+
+              let best = null;
+              for (const c of candidates) {
+                if (Math.abs(c.yaw) <= 200 && Math.abs(c.pitch) <= 120) {
+                  best = c;
+                  break;
+                }
+              }
+              if (!best) return;
+
+              gimbal.lastTelemetryAt = Date.now();
+              setGimbalTelemetry(best.pitch, best.yaw, true);
+            } catch (err) {
+              console.debug('Pocket 3 notify decode error:', err);
+            }
+          });
+        }
+
+        // Handshake: push one zero-velocity frame to ensure the gimbal is “armed”.
+        gimbal.targetPitchVel = 0;
+        gimbal.targetYawVel = 0;
+        gimbal.smoothedPitchVel = 0;
+        gimbal.smoothedYawVel = 0;
+        const zeroFrame = buildDumlGimbalVelocityFrame(0, 0);
+        await pocketCharacteristic.writeValue(zeroFrame);
+
+        computeTargetVelocitiesFromJoystick();
+
+        // Send DUML velocity at 20Hz.
+        let sendInFlight = false;
+        pocketSendTimer = setInterval(async () => {
+          if (!gimbal.connected || !pocketCharacteristic) return;
+          if (sendInFlight) return;
+
+          sendInFlight = true;
+          try {
+            computeTargetVelocitiesFromJoystick();
+
+            const a = DUML_LERP_ALPHA;
+            gimbal.smoothedYawVel = gimbal.smoothedYawVel + (gimbal.targetYawVel - gimbal.smoothedYawVel) * a;
+            gimbal.smoothedPitchVel = gimbal.smoothedPitchVel + (gimbal.targetPitchVel - gimbal.smoothedPitchVel) * a;
+
+            const frame = buildDumlGimbalVelocityFrame(
+              Math.round(gimbal.smoothedYawVel),
+              Math.round(gimbal.smoothedPitchVel)
+            );
+            await pocketCharacteristic.writeValue(frame);
+          } finally {
+            sendInFlight = false;
+          }
+        }, DUML_SEND_INTERVAL_MS);
+
+        // Telemetry UI refresh at 20Hz.
+        pocketTelemetryTimer = setInterval(() => {
+          if (!gimbal.connected) return;
+
+          // If we’re not receiving notifications, show the *commanded* target angles.
+          const stale = (gimbal.lastTelemetryAt === 0) || (Date.now() - gimbal.lastTelemetryAt > 750);
+          if (stale) {
+            setGimbalTelemetry(gimbal.targetPitchDeg, gimbal.targetYawDeg);
+          } else {
+            setGimbalTelemetry(gimbal.pitchDeg, gimbal.yawDeg);
+          }
+        }, DUML_SEND_INTERVAL_MS);
+
+        gimbal.connected = true;
+        return true;
+      } catch (err) {
+        console.error('Pocket 3 BLE connect failed:', err);
+        return false;
+      }
+    }
+
+    function getEndpoint() {
+      const host = String(hostInput.value || 'rover.local').trim() || 'rover.local';
+      const port = Number(portInput.value);
+      return {
+        host,
+        port: Number.isFinite(port) ? port : 81
+      };
+    }
+
+    function buildController() {
+      const { host, port } = getEndpoint();
+      const controller = new AlignedRoverController(host, port, {
+        smoothingAlpha: getMotorProfile().smoothingAlpha,
+        onConnect: () => {
+          setDot(true, true, false);
+          connText.textContent = 'Connected';
+        },
+        onDisconnect: () => {
+          setDot(false, false, false);
+          connText.textContent = 'Disconnected';
+        },
+        onTimeout: () => {
+          setDot(true, false, true);
+          connText.textContent = 'Emergency';
+        },
+        onReconnect: () => {
+          setDot(true, true, false);
+          connText.textContent = 'Connected';
+        },
+        onStatusUpdate: (status) => {
+          setDot(status.connection.connected, status.heartbeat.healthy, status.heartbeat.emergencyTriggered);
+        }
+      });
+
+      controller.startStatusUpdates(50);
+      return controller;
+    }
+
+    rover = buildController();
+
+    function onConnectClick() {
+      if (rover) {
+        try { rover.stopStatusUpdates(); } catch (e) {}
+        try { rover.disconnect(); } catch (e) {}
+      }
+      rover = buildController();
+      rover.connect();
+    }
+
+    $('btnConnect').addEventListener('click', onConnectClick);
+    const btnDockConnect = $('btnDockConnect');
+    const btnDockEmergency = $('btnDockEmergency');
+    const btnDockRun = $('btnDockRun');
+    if (btnDockConnect) btnDockConnect.addEventListener('click', onConnectClick);
+    if (btnDockEmergency) btnDockEmergency.addEventListener('click', () => rover && rover.emergencyStop());
+    if (btnDockRun) btnDockRun.addEventListener('click', () => runPathPlanner());
+
+    $('btnEmergency').addEventListener('click', () => rover.emergencyStop());
+
+    btnGimbalConnect.addEventListener('click', async () => {
+      const ok = await connectPocket3Gimbal();
+      gimbal.connected = ok;
+      if (!ok) {
+        btnGimbalConnect.textContent = 'Gimbal Connect';
+        setGimbalTelemetry(null, null);
+      } else {
+        btnGimbalConnect.textContent = 'Gimbal Connected';
+        // Once BLE/DUML is implemented, we'll start 20Hz telemetry updates here.
+      }
+    });
+
+    let dragging = false;
+    let activePointerId = null;
+
+    function updateFromPointerEvent(ev) {
+      const rect = joystickPad.getBoundingClientRect();
+      const px = clamp(ev.clientX - rect.left, 0, rect.width);
+      const py = clamp(ev.clientY - rect.top, 0, rect.height);
+
+      // Centered coordinate system: -1..1
+      const nx = (px / rect.width) * 2 - 1;
+      const ny = (py / rect.height) * 2 - 1;
+
+      // Map to mm. Y is inverted so dragging up = positive Y.
+      const tx = nx * MAX_TRAVEL_MM;
+      const ty = -ny * MAX_TRAVEL_MM;
+
+      if (!isRoverPadFreeStyle() || !sonyModeEnabled()) {
+        lastTargetMm.x = tx;
+        lastTargetMm.y = ty;
+        targetXEl.textContent = tx.toFixed(2);
+        targetYEl.textContent = ty.toFixed(2);
+        roverIcon.style.left = px + 'px';
+        roverIcon.style.top = py + 'px';
+      }
+
+      // Send smoothed G-Code from pad when not in Sony vision mode.
+      if (isRoverPadFreeStyle() && rover && rover.isConnected && !sonyModeEnabled()) {
+        pushRoverFreeMode(tx, ty);
+      }
+      if (!isRoverPadFreeStyle()) {
+        drawPathPreview();
+      }
+    }
+
+    // Pointer Events (phone friendly)
+    joystickPad.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      resetGamepadEaseFromPad();
+      dragging = true;
+      activePointerId = ev.pointerId;
+      joystickPad.setPointerCapture(activePointerId);
+      updateFromPointerEvent(ev);
+    }, { passive: false });
+
+    joystickPad.addEventListener('pointermove', (ev) => {
+      if (!dragging) return;
+      if (ev.pointerId !== activePointerId) return;
+      ev.preventDefault();
+      updateFromPointerEvent(ev);
+    }, { passive: false });
+
+    function stopDrag() {
+      dragging = false;
+      activePointerId = null;
+      resetGamepadEaseFromPad();
+    }
+
+    joystickPad.addEventListener('pointerup', (ev) => {
+      if (ev.pointerId === activePointerId) stopDrag();
+    });
+    joystickPad.addEventListener('pointercancel', (ev) => {
+      if (ev.pointerId === activePointerId) stopDrag();
+    });
+
+    if (joystickPad && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => drawPathPreview()).observe(joystickPad);
+    }
+
+    // ====================================================================
+    // GIMBAL POINTER CONTROL (Pan/Tilt)
+    // ====================================================================
+
+    let gimbalDragging = false;
+    let gimbalPointerId = null;
+
+    function updateGimbalFromPointerEvent(ev) {
+      const rect = gimbalPad.getBoundingClientRect();
+      const px = clamp(ev.clientX - rect.left, 0, rect.width);
+      const py = clamp(ev.clientY - rect.top, 0, rect.height);
+
+      // Centered coordinate system: -1..1
+      const nx = (px / rect.width) * 2 - 1;
+      const ny = (py / rect.height) * 2 - 1;
+
+      // Map drag to degrees:
+      // - Drag right => yaw +
+      // - Drag up => pitch +
+      const yaw = nx * MAX_YAW_DEG;
+      const pitch = -ny * MAX_PITCH_DEG;
+
+      gimbal.targetPitchDeg = pitch;
+      gimbal.targetYawDeg = yaw;
+
+      targetPitchEl.textContent = pitch.toFixed(1);
+      targetYawEl.textContent = yaw.toFixed(1);
+
+      // UI icon follows finger (centered in the pad)
+      gimbalIcon.style.left = px + 'px';
+      gimbalIcon.style.top = py + 'px';
+
+      // TODO: When BLE/DUML is implemented, send:
+      // - gimbal.velocity command (DUML 0x04/0x0C) or
+      // - gimbal absolute angle command
+      // based on how your rover firmware expects it.
+      applyGimbalTarget();
+    }
+
+    function applyGimbalTarget() {
+      if (!gimbal.connected) return;
+      // Convert target degrees -> DUML velocity targets.
+      computeTargetVelocitiesFromJoystick();
+    }
+
+    gimbalPad.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      gimbalDragging = true;
+      gimbalPointerId = ev.pointerId;
+      gimbalPad.setPointerCapture(gimbalPointerId);
+      updateGimbalFromPointerEvent(ev);
+    }, { passive: false });
+
+    gimbalPad.addEventListener('pointermove', (ev) => {
+      if (!gimbalDragging) return;
+      if (ev.pointerId !== gimbalPointerId) return;
+      ev.preventDefault();
+      updateGimbalFromPointerEvent(ev);
+    }, { passive: false });
+
+    function stopGimbalDrag() {
+      gimbalDragging = false;
+      gimbalPointerId = null;
+    }
+
+    gimbalPad.addEventListener('pointerup', (ev) => {
+      if (ev.pointerId === gimbalPointerId) stopGimbalDrag();
+    });
+    gimbalPad.addEventListener('pointercancel', (ev) => {
+      if (ev.pointerId === gimbalPointerId) stopGimbalDrag();
+    });
+
+    // Buttons
+    function centerPad() {
+      // Center the icon.
+      const rect = joystickPad.getBoundingClientRect();
+      const px = rect.width / 2;
+      const py = rect.height / 2;
+      roverIcon.style.left = px + 'px';
+      roverIcon.style.top = py + 'px';
+
+      // Center target and send one final move.
+      targetXEl.textContent = '0.00';
+      targetYEl.textContent = '0.00';
+      lastTargetMm.x = 0;
+      lastTargetMm.y = 0;
+      if (rover && rover.isConnected && !sonyModeEnabled()) {
+        pushRoverFreeMode(0, 0);
+      }
+    }
+
+    function centerGimbal() {
+      const rect = gimbalPad.getBoundingClientRect();
+      const px = rect.width / 2;
+      const py = rect.height / 2;
+      gimbalIcon.style.left = px + 'px';
+      gimbalIcon.style.top = py + 'px';
+
+      gimbal.targetPitchDeg = 0;
+      gimbal.targetYawDeg = 0;
+      targetPitchEl.textContent = '0.0';
+      targetYawEl.textContent = '0.0';
+
+      applyGimbalTarget();
+    }
+
+    $('btnOrigin').addEventListener('click', () => centerPad());
+    $('btnCenter').addEventListener('click', () => centerPad());
+
+    document.querySelectorAll('input[name="driveMode"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        if (!radio.checked) return;
+        if (pathMode === 'follow' && radio.value === 'manual') {
+          setPathMode('free');
+        }
+        setDriveMode(radio.value);
+      });
+    });
+
+    const djiFollowKpSlider = $('djiFollowKpSlider');
+    const djiFollowKpValue = $('djiFollowKpValue');
+    if (djiFollowKpSlider && djiFollowKpValue) {
+      const syncKp = () => {
+        djiFollowKpValue.textContent = (Number(djiFollowKpSlider.value) / 10).toFixed(1);
+      };
+      syncKp();
+      djiFollowKpSlider.addEventListener('input', syncKp);
+    }
+    const djiFollowKiSlider = $('djiFollowKiSlider');
+    const djiFollowKiValue = $('djiFollowKiValue');
+    if (djiFollowKiSlider && djiFollowKiValue) {
+      const syncKi = () => {
+        djiFollowKiValue.textContent = (Number(djiFollowKiSlider.value) / 100).toFixed(2);
+      };
+      syncKi();
+      djiFollowKiSlider.addEventListener('input', syncKi);
+    }
+    const djiFollowKdSlider = $('djiFollowKdSlider');
+    const djiFollowKdValue = $('djiFollowKdValue');
+    if (djiFollowKdSlider && djiFollowKdValue) {
+      const syncKd = () => {
+        djiFollowKdValue.textContent = (Number(djiFollowKdSlider.value) / 100).toFixed(2);
+      };
+      syncKd();
+      djiFollowKdSlider.addEventListener('input', syncKd);
+    }
+    const djiFollowSlewSlider = $('djiFollowSlewSlider');
+    const djiFollowSlewValue = $('djiFollowSlewValue');
+    if (djiFollowSlewSlider && djiFollowSlewValue) {
+      const syncSlew = () => {
+        djiFollowSlewValue.textContent = String(djiFollowSlewSlider.value);
+      };
+      syncSlew();
+      djiFollowSlewSlider.addEventListener('input', syncSlew);
+    }
+
+    setInterval(() => {
+      tickDjiFollow();
+    }, DJI_FOLLOW_TICK_MS);
+
+    const feedSliderInit = $('feedSlider');
+    if (feedSliderInit) baseFeedRate = Number(feedSliderInit.value) || 300;
+    refreshFeedDisplay();
+
+    // Initial UI state
+    centerPad();
+    setGimbalTelemetry(null, null);
+    centerGimbal();
+    setPathMode('free');
+    syncDriveModeRadios();
+    syncSonyModePad();
+    refreshPathListDisplay();
+
+    // PWA: enables “Install app” on Android (Chrome) when served over HTTPS or localhost.
+    if ('serviceWorker' in navigator) {
+      const okOrigin =
+        location.protocol === 'https:' ||
+        location.hostname === 'localhost' ||
+        location.hostname === '127.0.0.1';
+      if (okOrigin) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+  </script>
+</body>
+</html>
+
